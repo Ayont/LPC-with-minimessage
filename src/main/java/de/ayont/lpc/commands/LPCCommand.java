@@ -73,7 +73,9 @@ public class LPCCommand implements CommandExecutor, TabCompleter {
         java.util.Properties props = new java.util.Properties();
         try (java.io.InputStream in = LPCCommand.class.getResourceAsStream("/lpc-build.properties")) {
             if (in != null) {
-                props.load(in);
+                // The file is written as UTF-8 at build time (it contains e.g. an en dash);
+                // Properties.load(InputStream) would decode it as ISO-8859-1 and garble it.
+                props.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
             }
         } catch (Exception ignored) {
             // missing/unreadable build info is non-fatal

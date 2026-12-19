@@ -1,5 +1,41 @@
 # Changelog
 
+## 4.5.0
+
+**Released:** not yet (prepared 2026-12-19)  
+**Minecraft:** 1.21 – 26.4.x · **Java:** 21+ · **API version:** 1.21 · **One universal jar**
+
+Support for Minecraft 26.3 and 26.4 (incl. 26.4.1), a fix for older 1.21 servers, and up-to-date
+build tooling.
+
+### Added
+
+- **Minecraft 26.3 and 26.4.x support.** Tested on Paper 26.3, Paper 26.4.1 and Folia 26.3.
+- `modernApiCompile` build check: compiles LPC against the newest Paper API (26.4.1, Java 25) on every
+  build, so an API that a new Minecraft version removes breaks CI instead of a server.
+- `legacyCompatTest` build check: runs all tests against Adventure 4.17 (bundled by Paper 1.21 – 1.21.3).
+
+### Fixed
+
+- **LPC failed to start on Paper 1.21 – 1.21.3** (`NoSuchMethodError: StandardTags.shadowColor()`).
+  The `<shadow>` and `<pride>` chat tags need Adventure 4.18+; on older servers they are now skipped
+  instead of stopping the plugin.
+- `/lpc version` showed a garbled Minecraft range (`1.21.xâ26.4.x`); the build info is now read as UTF-8.
+
+### Changed
+
+- Dependencies: Adventure 4.26.1 (shaded for Spigot), Gson 2.15.0, PlaceholderAPI 2.12.3, JUnit 6.1.3.
+- Build: Gradle 9.9.3, Shadow 9.6.1, foojay toolchain resolver 1.0.0; CI uses Java 25 + 21,
+  `actions/checkout` v7 and `softprops/action-gh-release` v3.
+
+### Compatibility
+
+- Verified on Paper 1.21.1, 1.21.4, 1.21.8, 1.21.11, 26.3, 26.4.1 and Folia 26.3 with LuckPerms 5.5.95
+  and PlaceholderAPI 2.12.3: plugin start, `/lpc version`, `/lpc reload`, formatted chat with LuckPerms
+  prefix, mentions, emoji, clickable links, `[item]` hover, join/quit messages, and no click event
+  from player input.
+- Spigot was not re-tested for this release (no code change on the Spigot path).
+
 ## 4.1.0
 
 **Released:** 2026-06-16  

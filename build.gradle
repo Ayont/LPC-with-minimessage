@@ -1,29 +1,36 @@
 plugins {
     id 'java'
-    id 'com.gradleup.shadow' version '8.3.11'
+    id 'com.gradleup.shadow' version '9.6.1'
 }
 
 group = 'de.ayont'
-version = project.findProperty('project_version') ?: '4.4.0'
+version = project.findProperty('project_version') ?: '4.5.0'
 
 // ─── Single universal jar ─────────────────────────────────────────────────────
 // LPC compiles ONCE against the lowest supported platform (Paper 1.21 / Adventure 4 / Java 21,
-// api-version 1.21) and that same bytecode runs on Paper 1.21.x AND Paper 26.2:
+// api-version 1.21) and that same bytecode runs on Paper 1.21.x AND Paper 26.1 – 26.4.x:
 //
-//   * api-version 1.21 is accepted by Paper 26.2 (forward-compatibility).
+//   * api-version 1.21 is accepted by Paper 26.x (forward-compatibility).
 //   * Java 21 bytecode runs on Java 25.
 //   * The Adventure APIs LPC uses are binary-compatible across Adventure 4 -> 5 (the breaking
 //     changes in Adventure 5 — e.g. ClickEvent.value() removal — are NOT used by LPC). The
 //     `crossCompatTest` task proves this by running the Adventure-4-compiled test classes against
-//     an Adventure 5 runtime, simulating exactly what a Paper 26.2 server does.
+//     an Adventure 5 runtime, simulating exactly what a Paper 26.x server does.
+//   * The `modernApiCompile` task compiles the same sources against the NEWEST supported Paper API
+//     (26.4.x, Java 25), so any Bukkit/Paper API that LPC uses and that was removed or changed in a
+//     newer Minecraft version breaks the build instead of a server.
 //
 // This is why there is only one jar instead of two.
 final def PAPER = '1.21.11-R0.1-SNAPSHOT'
-final def ADVENTURE = '4.23.0'
-final def ADVENTURE_NEXT = '5.2.0' // Adventure 5 runtime, used only by crossCompatTest
-final def GSON = '2.10.1'
+final def PAPER_MODERN = '26.4.1.build.76-alpha' // newest supported Paper API, compile check only
+final def ADVENTURE = '4.26.1'
+final def ADVENTURE_NEXT = '5.2.0' // Adventure 5 runtime (bundled by Paper 26.x), used only by crossCompatTest
+final def ADVENTURE_OLDEST = '4.17.0' // bundled by Paper 1.21 – 1.21.3, used only by legacyCompatTest
+final def GSON = '2.15.0'
 final def TARGET_JAVA = 21
+final def MODERN_JAVA = 25
 final def API_VERSION = '1.21'
+final def SUPPORTED_MC = '1.21.x–26.4.x'
 
 repositories {
     mavenCentral()
@@ -37,11 +44,27 @@ repositories {
     }
 }
 
-// Adventure 5 runtime for the cross-compat proof task (declared before dependencies below use it).
+// Adventure 5 runtime for the cross-compat proof task, and the newest Paper API for the
+// forward-API compile check (declared before the dependencies below use them).
 configurations {
     crossCompatTestRuntimeOnly {
         canBeConsumed = false
         canBeResolved = true
+    }
+    legacyCompatTestRuntimeOnly {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+    modernApiCompileClasspath {
+        canBeConsumed = false
+        canBeResolved = true
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_API))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+            attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.EXTERNAL))
+            attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, MODERN_JAVA)
+        }
     }
 }
 
@@ -63,7 +86,7 @@ dependencies {
     testImplementation platform("net.kyori:adventure-bom:${ADVENTURE}")
     testImplementation "net.kyori:adventure-text-minimessage"
     testImplementation "net.kyori:adventure-api"
-    testImplementation platform('org.junit:junit-bom:5.14.4')
+    testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
@@ -73,6 +96,18 @@ dependencies {
     crossCompatTestRuntimeOnly "net.kyori:adventure-text-minimessage"
     crossCompatTestRuntimeOnly "net.kyori:adventure-text-serializer-legacy"
     crossCompatTestRuntimeOnly "net.kyori:adventure-text-serializer-plain"
+
+    // Oldest Adventure in the supported range (Paper 1.21 – 1.21.3) — only for legacyCompatTest.
+    legacyCompatTestRuntimeOnly platform("net.kyori:adventure-bom:${ADVENTURE_OLDEST}")
+    legacyCompatTestRuntimeOnly "net.kyori:adventure-api"
+    legacyCompatTestRuntimeOnly "net.kyori:adventure-text-minimessage"
+    legacyCompatTestRuntimeOnly "net.kyori:adventure-text-serializer-legacy"
+    legacyCompatTestRuntimeOnly "net.kyori:adventure-text-serializer-plain"
+
+    // Newest supported Paper API — only for the modernApiCompile check, never shipped.
+    modernApiCompileClasspath "io.papermc.paper:paper-api:${PAPER_MODERN}"
+    modernApiCompileClasspath "net.luckperms:api:$luckpermsapi"
+    modernApiCompileClasspath "me.clip:placeholderapi:$papi"
 }
 
 test {
@@ -80,7 +115,7 @@ test {
 }
 
 // Cross-compatibility proof: the main + test classes are compiled against Adventure 4, but this
-// task runs the SAME tests with Adventure 5 on the classpath — i.e. exactly what a Paper 26.2
+// task runs the SAME tests with Adventure 5 on the classpath — i.e. exactly what a Paper 26.x
 // server does. Green == the universal jar is safe on both platforms.
 tasks.register('crossCompatTest', Test) {
     description = 'Runs the Adventure-4-compiled tests against an Adventure 5 runtime (forward-compat proof).'
@@ -94,13 +129,44 @@ tasks.register('crossCompatTest', Test) {
     classpath = sourceSets.test.output + withoutAdventure + configurations.crossCompatTestRuntimeOnly
 }
 
+// Backward-compatibility proof: the same tests against the OLDEST Adventure in the supported range
+// (4.17, bundled by Paper 1.21 – 1.21.3). Catches calls to Adventure APIs that older 1.21 servers
+// do not have yet (e.g. StandardTags.shadowColor(), added in Adventure 4.18).
+tasks.register('legacyCompatTest', Test) {
+    description = 'Runs the tests against the oldest supported Adventure runtime (Paper 1.21 – 1.21.3).'
+    group = 'verification'
+    useJUnitPlatform()
+    testClassesDirs = sourceSets.test.output.classesDirs
+    def withoutAdventure = sourceSets.test.runtimeClasspath.filter { file ->
+        !(file.name.toLowerCase().contains('adventure'))
+    }
+    classpath = sourceSets.test.output + withoutAdventure + configurations.legacyCompatTestRuntimeOnly
+}
+
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(TARGET_JAVA)
 }
 
-tasks.withType(JavaCompile).configureEach {
+tasks.withType(JavaCompile).matching { it.name != 'modernApiCompile' }.configureEach {
     options.encoding = 'UTF-8'
     options.release.set(TARGET_JAVA)
+}
+
+// Forward-API proof: compiles the plugin sources against the newest supported Paper API (26.4.x)
+// with Java 25. Fails the build if LPC uses any Bukkit/Paper API that a newer Minecraft version
+// removed or changed. The output is thrown away; the shipped jar is still the Java 21 build.
+tasks.register('modernApiCompile', JavaCompile) {
+    description = 'Compiles the plugin sources against the newest supported Paper API (forward-API proof).'
+    group = 'verification'
+    source = sourceSets.main.java
+    classpath = configurations.modernApiCompileClasspath
+    destinationDirectory = layout.buildDirectory.dir('modernApiCompile/classes')
+    javaCompiler = javaToolchains.compilerFor {
+        languageVersion = JavaLanguageVersion.of(MODERN_JAVA)
+    }
+    options.encoding = 'UTF-8'
+    options.release.set(MODERN_JAVA)
+    options.compilerArgs.add('-Xlint:removal')
 }
 
 processResources {
@@ -108,12 +174,12 @@ processResources {
             version       : version,
             apiVersion    : API_VERSION,
             buildTarget   : 'universal',
-            buildMc       : '1.21.x–26.2',
+            buildMc       : SUPPORTED_MC,
             buildJava     : TARGET_JAVA,
             buildAdventure: ADVENTURE
     ]
     inputs.properties props
-    filteringCharset 'UTF-8'
+    filteringCharset = 'UTF-8'
     filesMatching(['plugin.yml', 'lpc-build.properties']) {
         expand props
     }
@@ -137,4 +203,6 @@ tasks.named('assemble') {
 
 tasks.named('check') {
     dependsOn tasks.named('crossCompatTest')
+    dependsOn tasks.named('legacyCompatTest')
+    dependsOn tasks.named('modernApiCompile')
 }

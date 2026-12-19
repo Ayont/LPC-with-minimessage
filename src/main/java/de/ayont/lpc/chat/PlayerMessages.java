@@ -5,6 +5,8 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
 
+import java.util.function.Supplier;
+
 /**
  * Builds safe {@link Component}s from raw player chat input.
  *
@@ -15,7 +17,26 @@ import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
  */
 public final class PlayerMessages {
 
+    /**
+     * {@code <shadow>} and {@code <pride>} only exist since Adventure 4.18 (Paper 1.21.4). Paper 1.21 –
+     * 1.21.3 bundle an older Adventure, where these {@link StandardTags} methods are missing and
+     * calling them would abort the plugin start with a {@link NoSuchMethodError}. On those servers
+     * the tags are simply skipped.
+     */
+    // Lambdas, not method references: a method reference is linked eagerly (outside the try below),
+    // a lambda body only when it runs.
+    private static final TagResolver SHADOW_COLOR = optional(() -> StandardTags.shadowColor());
+    private static final TagResolver PRIDE = optional(() -> StandardTags.pride());
+
     private PlayerMessages() {
+    }
+
+    private static TagResolver optional(Supplier<TagResolver> tag) {
+        try {
+            return tag.get();
+        } catch (LinkageError olderAdventure) {
+            return TagResolver.empty();
+        }
     }
 
     /**
@@ -30,16 +51,16 @@ public final class PlayerMessages {
         TagResolver resolver = allowGradients
                 ? TagResolver.resolver(
                         StandardTags.color(),
-                        StandardTags.shadowColor(),
+                        SHADOW_COLOR,
                         StandardTags.decorations(),
                         StandardTags.gradient(),
                         StandardTags.transition(),
                         StandardTags.rainbow(),
-                        StandardTags.pride(),
+                        PRIDE,
                         StandardTags.reset())
                 : TagResolver.resolver(
                         StandardTags.color(),
-                        StandardTags.shadowColor(),
+                        SHADOW_COLOR,
                         StandardTags.decorations(),
                         StandardTags.reset());
         return MiniMessage.builder().tags(resolver).build();
