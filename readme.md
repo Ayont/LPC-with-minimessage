@@ -27,20 +27,27 @@
 
 ## 🧩 Compatibility
 
-**One jar runs on everything.** LPC 4.4.0+ ships a **single universal jar** — no more picking the
+**One jar runs on everything.** Since 4.4.0, LPC ships a **single universal jar** — no more picking the
 right build per server version.
 
 | | |
 |---|---|
-| **Minecraft** | 1.21.x – 26.2 *(incl. 1.21.11)* |
+| **Minecraft** | 1.21 – 26.4.x *(incl. 1.21.11, 26.3 and 26.4.1)* |
 | **Server** | Paper, Folia or Spigot |
 | **Java** | 21+ (runs on 21 **and** 25) |
 
+Tested on real servers for 4.5.0: Paper 1.21.1, 1.21.4, 1.21.8, 1.21.11, 26.3 and 26.4.1, plus Folia 26.3
+(plugin start, `/lpc version`, `/lpc reload`, formatted chat, mentions, emoji, links, `[item]`,
+join/quit messages and the click-injection guard).
+
 How it works: the jar is compiled once against the lowest platform (Paper 1.21 / Adventure 4 / Java
-21, `api-version: 1.21`). Java 21 bytecode runs on Java 25; Paper 26.2 accepts `api-version: 1.21`
+21, `api-version: 1.21`). Java 21 bytecode runs on Java 25; Paper 26.x accepts `api-version: 1.21`
 (forward-compat); and the Adventure APIs LPC uses stay binary-compatible across Adventure 4 → 5.
-The `crossCompatTest` CI task proves this every build by running the Adventure-4-compiled tests
-against an Adventure 5 runtime — the exact thing a Paper 26.2 server does.
+Three CI checks prove this on every build:
+
+- `crossCompatTest` runs the tests against Adventure 5 (what Paper 26.x bundles),
+- `legacyCompatTest` runs them against Adventure 4.17 (what Paper 1.21 – 1.21.3 bundle),
+- `modernApiCompile` compiles the sources against the newest Paper API (26.4.x).
 
 ---
 
