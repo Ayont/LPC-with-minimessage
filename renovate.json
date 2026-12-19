@@ -2,5 +2,19 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "Compatibility pins (see build.gradle): Adventure 4.17 is the oldest runtime in the supported range (Paper 1.21 - 1.21.3) and is only used by legacyCompatTest.",
+      "matchPackageNames": ["net.kyori:adventure-bom"],
+      "matchCurrentValue": "/^4\\.17\\./",
+      "enabled": false
+    },
+    {
+      "description": "The universal jar compiles against the lowest supported Paper API (1.21.x). Newer Paper APIs are covered by PAPER_MODERN / modernApiCompile.",
+      "matchPackageNames": ["io.papermc.paper:paper-api"],
+      "matchCurrentValue": "/^1\\.21\\./",
+      "enabled": false
+    }
   ]
 }

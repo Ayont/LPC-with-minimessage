@@ -2,11 +2,11 @@
 
 ## 4.5.0
 
-**Released:** not yet (prepared 2026-12-19)  
+**Released:** 2026-12-19  
 **Minecraft:** 1.21 – 26.4.x · **Java:** 21+ · **API version:** 1.21 · **One universal jar**
 
-Support for Minecraft 26.3 and 26.4 (incl. 26.4.1), a fix for older 1.21 servers, and up-to-date
-build tooling.
+Support for Minecraft 26.3 and 26.4 (incl. 26.4.1), legacy colour codes in formats, a fix for older 1.21
+servers, and up-to-date build tooling.
 
 ### Added
 
@@ -14,6 +14,9 @@ build tooling.
 - `modernApiCompile` build check: compiles LPC against the newest Paper API (26.4.1, Java 25) on every
   build, so an API that a new Minecraft version removes breaks CI instead of a server.
 - `legacyCompatTest` build check: runs all tests against Adventure 4.17 (bundled by Paper 1.21 – 1.21.3).
+- **Legacy colour codes** (`&a`, `§b`) in formats, prefixes, suffixes and message styles are now converted
+  instead of breaking MiniMessage parsing, e.g. when PlaceholderAPI returns legacy text (#54, fixes #53,
+  thanks @jruk8).
 
 ### Fixed
 
