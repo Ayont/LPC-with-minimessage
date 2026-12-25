@@ -60,10 +60,10 @@ The jar is compiled once against the lowest platform: Paper 1.21, Adventure 4, J
 | Moderation | | Spam cooldown, repeated messages, caps, profanity mask, advertising filter, mutes |
 | Server messages | | Join, first join, quit and death messages |
 
-Worlds listed in `disabled-worlds` keep their normal chat. The plugin also checks Modrinth for updates when it starts.
+Worlds listed in `disabled-worlds` keep their normal chat. The plugin also checks Modrinth for updates when it starts, all commands have tab completion, and punishment plugins can mute players through a LuckPerms permission. On Folia it uses region-aware scheduling, on Spigot it falls back to legacy text.
 
 > [!NOTE]
-> Players can never inject `click`, `hover` or `insertion` tags. Messages go through a restricted MiniMessage parser, and a second step removes every interactive event from player text and item names.
+> Players can use MiniMessage in chat with `lpc.chatcolor`, but only cosmetic tags: colors, decorations and optionally `<gradient>` and `<rainbow>`. They can never inject `click`, `hover` or `insertion`, so no hidden commands or fake tooltips. Messages go through a restricted MiniMessage parser, and a second step removes every interactive event from player text and item names.
 
 ## Configuration
 
@@ -88,6 +88,12 @@ allow-gradient-tags: true
 
 # Worlds where LPC does not format chat
 disabled-worlds: []
+
+# Check Modrinth for updates on startup
+update-checker: true
+
+# Reload message
+reload-message: "<green>Reloaded LPC configuration!"
 ```
 
 Mentions, emoji, links, join messages and moderation have their own sections in the same file.
@@ -137,6 +143,7 @@ You need JDK 25. The jar is `build/libs/LPC-<version>.jar`.
 
 ## Notes
 
+- LPC is made by [Veylor-Development](https://veylor.net), the team behind Veylor.NET, which releases free plugins on Modrinth.
 - LPC is not affiliated with LuckPerms, please don't ask its author for support.
 - The older legacy version is [wikmor/LPC](https://github.com/wikmor/LPC).
 
